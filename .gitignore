@@ -1,0 +1,4 @@
+/target
+*.lockey.part
+node_modules/
+/crates/lockey-app/gen/

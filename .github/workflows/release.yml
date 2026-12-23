@@ -1,0 +1,78 @@
+# Builds the Windows installer and creates a *draft* GitHub Release with it.
+#
+# Trigger: push a tag that matches the version in Cargo.toml, e.g.
+#   git tag v0.1.0 && git push origin v0.1.0
+# Then review the draft on the Releases page and click "Publish release".
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build a release for (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Tag must match Cargo.toml version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:TAG) {
+            Write-Error "Tag $env:TAG does not match Cargo.toml version $version. Bump [workspace.package] version or retag."
+            exit 1
+          }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/lockey-app/package-lock.json
+
+      - name: Install Tauri CLI
+        working-directory: crates/lockey-app
+        run: npm ci
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build installer and draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: crates/lockey-app
+          tagName: ${{ env.TAG }}
+          releaseName: Lockey ${{ env.TAG }}
+          releaseDraft: true
+          prerelease: false
+          releaseBody: |
+            ## Download
+
+            **`Lockey_${{ env.VERSION }}_x64-setup.exe`**: run it to install Lockey for your Windows account (no admin needed). It registers `.lockey` files and the "Hide with Lockey" folder menu.
+
+            > **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
+
+            > **No password reset.** Forget the password of a `.lockey` file and its folder is gone for good.
+
+            ---
+            Developed by **Terra Interactive**, part of **Terra Media**.

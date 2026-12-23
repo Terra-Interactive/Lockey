@@ -1,0 +1,12 @@
+{
+  "name": "lockey-app",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "icons": "tauri icon assets/icon-source.png -o icons",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

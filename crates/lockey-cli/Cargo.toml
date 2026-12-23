@@ -1,0 +1,18 @@
+[package]
+name = "lockey-cli"
+description = "Lockey: a mischievous little god who hides your folders behind a password."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "lockey"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+console = "0.15"
+lockey-core = { workspace = true }
+zeroize = { workspace = true }

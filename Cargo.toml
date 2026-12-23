@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["crates/lockey-core", "crates/lockey-cli", "crates/lockey-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["Terra Interactive (part of Terra Media)"]
+
+[workspace.dependencies]
+lockey-core = { path = "crates/lockey-core" }
+zeroize = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

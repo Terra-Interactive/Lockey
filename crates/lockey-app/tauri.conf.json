@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lockey",
+  "mainBinaryName": "Lockey",
+  "identifier": "app.lockey.desktop",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lockey",
+        "width": 520,
+        "height": 740,
+        "minWidth": 440,
+        "minHeight": 620,
+        "dragDropEnabled": true,
+        "backgroundColor": "#0b1416"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "shortDescription": "Hide folders behind a password",
+    "longDescription": "Lockey hides your folders in encrypted .lockey files. Developed by Terra Interactive, part of Terra Media.",
+    "publisher": "Terra Interactive",
+    "copyright": "© 2026 Terra Interactive, part of Terra Media",
+    "fileAssociations": [
+      {
+        "ext": ["lockey"],
+        "name": "Lockey.Vault",
+        "description": "Lockey hidden folder",
+        "role": "Editor",
+        "mimeType": "application/x-lockey"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
+  }
+}

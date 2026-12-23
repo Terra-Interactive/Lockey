@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lockey</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <img class="logo" src="img/lockey-mark.png" alt="">
+      <div>
+        <h1><img class="wordmark" src="img/lockey-wordmark.png" alt="Lockey"></h1>
+        <p class="runes" aria-hidden="true">ᛚᛟᚲᛖᛃ</p>
+      </div>
+    </header>
+
+    <!-- HOME -->
+    <section id="view-home" class="view">
+      <p class="quip" id="quip"></p>
+      <div id="dropzone" class="dropzone">
+        <div class="drop-rune" aria-hidden="true">ᛚ</div>
+        <p class="drop-title">Drop a folder to hide it</p>
+        <p class="drop-sub">or drop a .lockey file to bring one back</p>
+        <div class="row center">
+          <button id="pick-folder" class="primary">Choose a folder</button>
+          <button id="pick-sealed" class="ghost">Open a .lockey file</button>
+        </div>
+      </div>
+      <p id="home-error" class="error" role="alert" hidden></p>
+      <div class="assoc">
+        <span id="assoc-text"></span>
+        <button id="assoc-btn" class="link"></button>
+      </div>
+
+      <footer class="credits">
+        <span>Crafted by</span>
+        <img class="ti" src="img/terra-interactive.svg" alt="Terra Interactive">
+        <span>part of</span>
+        <img class="tm" src="img/terra-media.svg" alt="Terra Media">
+      </footer>
+    </section>
+
+    <!-- LOCK: choose password -->
+    <section id="view-lock" class="view" hidden>
+      <button class="back" data-home>← Back</button>
+      <h2>Hide <span class="hl" id="lock-name"></span>?</h2>
+      <p class="path" id="lock-path"></p>
+
+      <div class="warning">
+        <p class="warning-title">Before Lockey does the trick</p>
+        <ul>
+          <li>There is <b>no password reset</b>. Forget it and the folder is gone for good.</li>
+          <li>Only Lockey opens .lockey files. Uninstalling Lockey doesn't delete them, but keep the installer so you can get back in.</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="ack"> I understand. No reset, no mercy.</label>
+      </div>
+
+      <form id="lock-form" autocomplete="off">
+        <label for="pw1">Password</label>
+        <div class="pw">
+          <input type="password" id="pw1" autocomplete="new-password" spellcheck="false">
+          <button type="button" class="eye" data-eye="pw1">show</button>
+        </div>
+        <div class="meter"><div id="meter-bar"></div></div>
+        <p class="hint" id="meter-text">&nbsp;</p>
+
+        <label for="pw2">Same again, so Lockey knows you mean it</label>
+        <div class="pw">
+          <input type="password" id="pw2" autocomplete="new-password" spellcheck="false">
+        </div>
+        <p class="hint" id="match-text">&nbsp;</p>
+
+        <label class="check"><input type="checkbox" id="remove-orig" checked> Remove the original folder once it's safely hidden</label>
+        <button type="submit" id="lock-go" class="primary wide" disabled>Hide it</button>
+      </form>
+      <p id="lock-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <!-- LOCKED: success -->
+    <section id="view-locked" class="view" hidden>
+      <div class="big-rune" aria-hidden="true">ᛟ</div>
+      <h2 class="center">Gone. Well… <em>hidden</em>.</h2>
+      <p class="center">Tucked away in <span class="hl" id="locked-file"></span></p>
+      <p class="path center" id="locked-stats"></p>
+      <p id="locked-note" class="note center"></p>
+      <p id="locked-error" class="error" role="alert" hidden></p>
+
+      <div class="row center">
+        <button id="show-file" class="ghost">Show in Explorer</button>
+        <button class="primary" data-home>Done</button>
+      </div>
+    </section>
+
+    <!-- OPEN: password for a .lockey -->
+    <section id="view-open" class="view" hidden>
+      <button class="back" data-home>← Back</button>
+      <h2>Open <span class="hl" id="open-name"></span></h2>
+      <p class="path" id="open-path"></p>
+
+      <form id="open-form" autocomplete="off">
+        <label for="pw-open">Password</label>
+        <div class="pw">
+          <input type="password" id="pw-open" autocomplete="current-password" spellcheck="false">
+          <button type="button" class="eye" data-eye="pw-open">show</button>
+        </div>
+        <label class="check"><input type="checkbox" id="keep-sealed"> Keep the .lockey file too <span class="muted">(you'll have a locked and an unlocked copy)</span></label>
+        <div class="row">
+          <button type="submit" id="reveal-go" class="primary">Reveal</button>
+          <button type="button" id="peek-go" class="ghost">Just peek</button>
+        </div>
+      </form>
+      <p id="open-error" class="error" role="alert" hidden></p>
+
+      <div id="peek" class="card peek" hidden>
+        <p class="peek-head" id="peek-head"></p>
+        <ul id="peek-list"></ul>
+      </div>
+    </section>
+
+    <!-- REVEALED -->
+    <section id="view-revealed" class="view" hidden>
+      <div class="big-rune" aria-hidden="true">ᚲ</div>
+      <h2 class="center">Here it is. This time.</h2>
+      <p class="path center" id="revealed-path"></p>
+      <p class="note center" id="revealed-note"></p>
+      <p id="revealed-error" class="error" role="alert" hidden></p>
+      <div class="row center">
+        <button id="open-folder" class="ghost">Open folder</button>
+        <button class="primary" data-home>Done</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="busy" class="busy" hidden>
+    <div class="spinner" aria-hidden="true">ᛚ</div>
+    <p id="busy-text"></p>
+  </div>
+</body>
+</html>
