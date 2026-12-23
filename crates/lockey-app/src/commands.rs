@@ -7,9 +7,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lockey_core::{Error, SealOptions};
+use lockey_core::{Error, KdfCost, SealOptions};
 use serde::Serialize;
-use tauri::{AppHandle, async_runtime::spawn_blocking};
+use tauri::{
+    AppHandle, Theme, WebviewWindow,
+    async_runtime::spawn_blocking,
+    window::{Effect, EffectsBuilder},
+};
 use tauri_plugin_dialog::DialogExt;
 use zeroize::Zeroizing;
 
@@ -132,10 +136,24 @@ pub async fn pick_sealed(app: AppHandle) -> CmdResult<Option<Target>> {
     picked.map(|p| p.into_path().map_err(|e| e.to_string()).and_then(target_for)).transpose()
 }
 
+/// Argon2id cost for new files. "strong" costs 4x the memory of "standard",
+/// which makes offline guessing that much more expensive and opening a bit slower.
+fn kdf_for(strength: &str) -> KdfCost {
+    match strength {
+        "strong" => KdfCost { m_cost_kib: 256 * 1024, t_cost: 3, p_cost: 4 },
+        _ => KdfCost::default(),
+    }
+}
+
 /// Folder -> `.lockey`. With `remove_original`, the folder is deleted only
 /// after the new file has been read back in full with the same password.
 #[tauri::command]
-pub async fn lock_folder(folder: String, password: String, remove_original: bool) -> CmdResult<LockOutcome> {
+pub async fn lock_folder(
+    folder: String,
+    password: String,
+    remove_original: bool,
+    strength: String,
+) -> CmdResult<LockOutcome> {
     let password = Zeroizing::new(password);
     if password.chars().count() < MIN_PASSWORD_CHARS {
         return Err(format!("The password needs at least {MIN_PASSWORD_CHARS} characters."));
@@ -150,7 +168,8 @@ pub async fn lock_folder(folder: String, password: String, remove_original: bool
     }
 
     blocking(move || {
-        lockey_core::seal_folder(&folder, &dest, password.as_bytes(), &SealOptions::default())?;
+        let opts = SealOptions { kdf: kdf_for(&strength), ..SealOptions::default() };
+        lockey_core::seal_folder(&folder, &dest, password.as_bytes(), &opts)?;
         let entries = match lockey_core::inspect(&dest, password.as_bytes()) {
             Ok(e) => e,
             Err(e) => {
@@ -232,8 +251,51 @@ pub fn association_status() -> CmdResult<assoc::Status> {
     assoc::status().map_err(io_msg)
 }
 
+/// `kind` is "fileType" (double-click .lockey) or "folderMenu" (right-click a folder).
 #[tauri::command]
-pub fn set_association(enabled: bool) -> CmdResult<assoc::Status> {
-    if enabled { assoc::register() } else { assoc::unregister() }.map_err(io_msg)?;
+pub fn set_association(kind: String, enabled: bool) -> CmdResult<assoc::Status> {
+    match kind.as_str() {
+        "fileType" => assoc::set_file_type(enabled),
+        "folderMenu" => assoc::set_folder_menu(enabled),
+        _ => return Err(format!("unknown integration {kind:?}")),
+    }
+    .map_err(io_msg)?;
     assoc::status().map_err(io_msg)
+}
+
+#[tauri::command]
+pub fn supports_transparency() -> bool {
+    assoc::supports_mica()
+}
+
+/// Title-bar theme plus the window material. `theme` is "system", "light" or
+/// "dark"; `dark` is what the UI resolved it to. Returns whether Mica is on,
+/// so the UI knows to paint a solid background instead.
+#[tauri::command]
+pub fn apply_appearance(window: WebviewWindow, theme: String, dark: bool, transparency: bool) -> bool {
+    let _ = window.set_theme(match theme.as_str() {
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
+    });
+    let mica = transparency && assoc::supports_mica();
+    let effects = mica.then(|| {
+        EffectsBuilder::new().effect(if dark { Effect::MicaDark } else { Effect::MicaLight }).build()
+    });
+    window.set_effects(effects).is_ok() && mica
+}
+
+/// Opens one of Lockey's fixed links in the default browser.
+#[tauri::command]
+pub fn open_link(which: String) -> CmdResult<()> {
+    const REPO: &str = "https://github.com/Terra-Interactive/Lockey";
+    let url = match which.as_str() {
+        "repo" => REPO.to_string(),
+        "releases" => format!("{REPO}/releases"),
+        "issues" => format!("{REPO}/issues"),
+        "format" => format!("{REPO}/blob/main/FORMAT.md"),
+        _ => return Err("unknown link".into()),
+    };
+    std::process::Command::new("explorer.exe").arg(url).spawn().map_err(io_msg)?;
+    Ok(())
 }

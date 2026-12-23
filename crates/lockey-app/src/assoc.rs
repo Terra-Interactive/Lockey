@@ -54,35 +54,49 @@ mod imp {
         })
     }
 
-    pub fn register() -> io::Result<()> {
+    /// `.lockey` files open in Lockey on double-click.
+    pub fn set_file_type(on: bool) -> io::Result<()> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let exe = exe()?;
-        let cmd = open_command(&exe);
-        let icon = format!("{exe},0");
-
-        write(&hkcu, EXT_KEY, "", PROG_ID)?;
-        write(&hkcu, PROG_KEY, "", "Lockey hidden folder")?;
-        write(&hkcu, &format!(r"{PROG_KEY}\DefaultIcon"), "", &icon)?;
-        write(&hkcu, &format!(r"{PROG_KEY}\shell\open\command"), "", &cmd)?;
-
-        write(&hkcu, FOLDER_VERB, "", "Hide with Lockey")?;
-        write(&hkcu, FOLDER_VERB, "Icon", &icon)?;
-        write(&hkcu, &format!(r"{FOLDER_VERB}\command"), "", &cmd)?;
-
+        if on {
+            let exe = exe()?;
+            write(&hkcu, EXT_KEY, "", PROG_ID)?;
+            write(&hkcu, PROG_KEY, "", "Lockey hidden folder")?;
+            write(&hkcu, &format!(r"{PROG_KEY}\DefaultIcon"), "", &format!("{exe},0"))?;
+            write(&hkcu, &format!(r"{PROG_KEY}\shell\open\command"), "", &open_command(&exe))?;
+        } else {
+            // Only remove the extension mapping if it's still ours.
+            if read(&hkcu, EXT_KEY).as_deref() == Some(PROG_ID) {
+                delete_tree(&hkcu, EXT_KEY)?;
+            }
+            delete_tree(&hkcu, PROG_KEY)?;
+        }
         notify_shell();
         Ok(())
     }
 
-    pub fn unregister() -> io::Result<()> {
+    /// Right-click a folder -> "Hide with Lockey".
+    pub fn set_folder_menu(on: bool) -> io::Result<()> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        // Only remove the extension mapping if it's still ours.
-        if read(&hkcu, EXT_KEY).as_deref() == Some(PROG_ID) {
-            delete_tree(&hkcu, EXT_KEY)?;
+        if on {
+            let exe = exe()?;
+            write(&hkcu, FOLDER_VERB, "", "Hide with Lockey")?;
+            write(&hkcu, FOLDER_VERB, "Icon", &format!("{exe},0"))?;
+            write(&hkcu, &format!(r"{FOLDER_VERB}\command"), "", &open_command(&exe))?;
+        } else {
+            delete_tree(&hkcu, FOLDER_VERB)?;
         }
-        delete_tree(&hkcu, PROG_KEY)?;
-        delete_tree(&hkcu, FOLDER_VERB)?;
         notify_shell();
         Ok(())
+    }
+
+    /// Mica needs Windows 11 (build 22000+).
+    pub fn supports_mica() -> bool {
+        RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
+            .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+            .and_then(|k| k.get_value::<String, _>("CurrentBuildNumber"))
+            .ok()
+            .and_then(|b| b.parse::<u32>().ok())
+            .is_some_and(|b| b >= 22000)
     }
 
     fn delete_tree(hkcu: &RegKey, path: &str) -> io::Result<()> {
@@ -107,12 +121,15 @@ mod imp {
     pub fn status() -> io::Result<Status> {
         Ok(Status { file_type: false, folder_menu: false })
     }
-    pub fn register() -> io::Result<()> {
+    pub fn set_file_type(_on: bool) -> io::Result<()> {
         Err(io::Error::other("shell integration is only available on Windows"))
     }
-    pub fn unregister() -> io::Result<()> {
-        Ok(())
+    pub fn set_folder_menu(_on: bool) -> io::Result<()> {
+        Err(io::Error::other("shell integration is only available on Windows"))
+    }
+    pub fn supports_mica() -> bool {
+        false
     }
 }
 
-pub use imp::{register, status, unregister};
+pub use imp::{set_file_type, set_folder_menu, status, supports_mica};

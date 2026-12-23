@@ -12,12 +12,12 @@
       {
         "label": "main",
         "title": "Lockey",
-        "width": 520,
-        "height": 740,
-        "minWidth": 440,
-        "minHeight": 620,
+        "width": 500,
+        "height": 720,
+        "minWidth": 420,
+        "minHeight": 600,
         "dragDropEnabled": true,
-        "backgroundColor": "#0b1416"
+        "transparent": true
       }
     ],
     "security": {

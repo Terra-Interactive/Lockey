@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="img/Lockey%203.png" alt="" height="96">
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/Lockey%204.png">
   <img src="img/lockey-wordmark-dark.png" alt="Lockey" height="48">
