@@ -177,9 +177,8 @@ label.row { cursor: pointer; }
 }
 .row.link:hover { background: var(--fill); }
 .row.link svg { width: 16px; height: 16px; color: var(--text-3); }
-.row.about { justify-content: flex-start; padding-block: 12px; }
-.row.about img { height: 40px; width: auto; }
-.row.about div { display: flex; flex-direction: column; }
+.row.about { flex-direction: column; justify-content: center; gap: 8px; padding-block: 18px 14px; }
+.row.about img { height: 104px; width: auto; }
 
 .field input {
   flex: 1; min-width: 0; height: 48px;

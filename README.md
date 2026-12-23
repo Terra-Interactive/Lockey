@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/Lockey%204.png">
-  <img src="img/lockey-wordmark-dark.png" alt="Lockey" height="48">
+  <source media="(prefers-color-scheme: dark)" srcset="img/Group%209.png">
+  <img src="img/Group%2011.png" alt="Lockey" height="200">
 </picture>
 
 ### Hide your folders behind a password, free and open source
